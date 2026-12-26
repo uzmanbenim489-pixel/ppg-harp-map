@@ -6,25 +6,34 @@
 <script>
 const discord=location.hostname==='1585679121118396416.discordsays.com';
 const target=new URL(discord?'/harp/':'https://squadmaps.com/',location.origin);
-if(discord) target.search=location.search;
 target.searchParams.set('server','35528469');
-async function startMap(){
-  if(!discord){location.replace(target.href);return;}
-  const page=await fetch('/harp/?server=35528469');
-  if(!page.ok) throw Error('Map unavailable');
-  const markup=await page.text();
-  if(!markup.includes('_next/')) throw Error('Invalid map response');
-  history.replaceState(null,'','/'+target.search);
-  const send=window.fetch.bind(window);
-  window.fetch=function(resource,options){
-    const url=new URL(resource instanceof Request?resource.url:resource,location.href);
-    if(url.origin===location.origin && url.pathname==='/' && url.searchParams.has('_rsc')){
-      url.pathname='/harp/';
-      resource=resource instanceof Request?new Request(url,resource):url.href;
-    }
-    return send(resource,options);
-  };
-  document.open();document.write(markup);document.close();
+if(!discord) location.replace(target.href);
+else if(window.name==='ppgHarpMap'){
+  document.querySelector('h1').textContent='Harita yeniden açılmalı';
+}else{
+  const frame=document.createElement('iframe');
+  frame.name='ppgHarpMap';
+  frame.title='HARP • Squad Maps';
+  frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;background:#101920';
+  frame.allowFullscreen=true;
+  frame.src=target.href;
+  document.body.append(frame);
+  const timer=setInterval(()=>{
+    const w=frame.contentWindow;
+    if(!w || w.location.pathname!=='/harp/')return;
+    clearInterval(timer);
+    const send=w.fetch.bind(w);
+    w.fetch=function(input,options){
+      const isRequest=input instanceof w.Request;
+      const url=new URL(isRequest?input.url:input,w.location.href);
+      if(url.origin===location.origin && url.pathname==='/'){
+        url.pathname='/harp/';
+        input=isRequest?new w.Request(url.href,input):url.href;
+      }
+      return send(input,options);
+    };
+    w.history.replaceState(w.history.state,'','/'+w.location.search);
+  },10);
+  setTimeout(()=>clearInterval(timer),20000);
 }
-startMap().catch(()=>{document.querySelector('h1').textContent='Harita yüklenemedi';});
 </script></html>
