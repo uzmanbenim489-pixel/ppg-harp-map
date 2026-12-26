@@ -8,5 +8,23 @@ const discord=location.hostname==='1585679121118396416.discordsays.com';
 const target=new URL(discord?'/harp/':'https://squadmaps.com/',location.origin);
 if(discord) target.search=location.search;
 target.searchParams.set('server','35528469');
-location.replace(target.href);
+async function startMap(){
+  if(!discord){location.replace(target.href);return;}
+  const page=await fetch('/harp/?server=35528469');
+  if(!page.ok) throw Error('Map unavailable');
+  const markup=await page.text();
+  if(!markup.includes('_next/')) throw Error('Invalid map response');
+  history.replaceState(null,'','/'+target.search);
+  const send=window.fetch.bind(window);
+  window.fetch=function(resource,options){
+    const url=new URL(resource instanceof Request?resource.url:resource,location.href);
+    if(url.origin===location.origin && url.pathname==='/' && url.searchParams.has('_rsc')){
+      url.pathname='/harp/';
+      resource=resource instanceof Request?new Request(url,resource):url.href;
+    }
+    return send(resource,options);
+  };
+  document.open();document.write(markup);document.close();
+}
+startMap().catch(()=>{document.querySelector('h1').textContent='Harita yüklenemedi';});
 </script></html>
